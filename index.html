@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🎵 音乐编程盒 | 算法作曲 · 卡片合成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0b3922 0%, #1a2f1f 100%);
+            min-height: 100vh;
+            padding: 1.5rem;
+            font-family: 'Segoe UI', 'Poppins', 'Monaco', monospace;
+        }
+
+        /* 主容器 */
+        .music-lab {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(10, 20, 12, 0.65);
+            backdrop-filter: blur(4px);
+            border-radius: 2rem;
+            padding: 1.6rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 215, 120, 0.3);
+        }
+
+        h1 {
+            font-size: 2rem;
+            background: linear-gradient(135deg, #F9E0A0, #FFB347, #D4F1F9);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            text-align: center;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .sub {
+            text-align: center;
+            color: #cfe6cf;
+            margin-bottom: 1.8rem;
+            font-size: 0.85rem;
+            border-bottom: 1px dashed #547a4e;
+            display: inline-block;
+            width: auto;
+            margin-left: auto;
+            margin-right: auto;
+            padding-bottom: 6px;
+        }
+
+        /* 卡片功能区 (音符/节奏/重复) */
+        .cards-palette {
+            background: #1e2a1bdd;
+            border-radius: 1.5rem;
+            padding: 1rem 1.2rem;
+            margin-bottom: 2rem;
+            border: 1px solid #ebb45e66;
+        }
+
+        .palette-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #ffeaac;
+            margin-bottom: 12px;
+            display: flex;
+            gap: 8px;
+            align-items: baseline;
+        }
+
+        .card-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+
+        .card {
+            background: #2c3b24;
+            border-radius: 1.2rem;
+            padding: 10px 18px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 5px 0 #0f1a0c;
+            border: 1px solid #f3c26b;
+            font-weight: bold;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1rem;
+            color: #FFF3CF;
+        }
+
+        .card.note-card {
+            background: #26466d;
+            border-color: #8ab3ff;
+            box-shadow: 0 5px 0 #10263b;
+        }
+        .card.rhythm-card {
+            background: #7d5535;
+            border-color: #ffbc6e;
+            box-shadow: 0 5px 0 #4e311c;
+        }
+        .card.repeat-card {
+            background: #6d4b6e;
+            border-color: #e3a0ff;
+            box-shadow: 0 5px 0 #392c44;
+        }
+        .card:hover {
+            transform: translateY(-3px);
+            filter: brightness(1.05);
+        }
+        .card:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #0f1a0c;
+        }
+
+        .current-rhythm-badge {
+            background: #0f1e0f;
+            border-radius: 60px;
+            padding: 6px 14px;
+            font-size: 0.8rem;
+            color: #f9d56e;
+            margin-left: 12px;
+            font-family: monospace;
+        }
+
+        /* 可编程序列区 (乐谱卡片区) */
+        .program-area {
+            background: #0f170ed9;
+            border-radius: 1.8rem;
+            padding: 1.2rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid #5c8150;
+        }
+
+        .area-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+            color: #cbe5b4;
+        }
+
+        .melody-list {
+            background: #050b04a0;
+            min-height: 180px;
+            max-height: 320px;
+            overflow-y: auto;
+            border-radius: 1.2rem;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .melody-item {
+            background: #283e22;
+            border-radius: 3rem;
+            padding: 8px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 8px solid #f3b33d;
+            color: #fbf5cf;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            font-size: 1rem;
+            transition: 0.1s;
+        }
+        .melody-note {
+            display: flex;
+            gap: 15px;
+            align-items: baseline;
+        }
+        .note-pitch {
+            font-size: 1.2rem;
+            letter-spacing: 1px;
+        }
+        .note-duration {
+            background: #00000066;
+            padding: 2px 12px;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            color: #ffe1a0;
+        }
+        .delete-btn {
+            background: #693e3e;
+            border: none;
+            color: white;
+            border-radius: 30px;
+            padding: 4px 12px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.1s;
+        }
+        .delete-btn:hover {
+            background: #a15151;
+            transform: scale(0.96);
+        }
+
+        .empty-placeholder {
+            text-align: center;
+            color: #8aac7a;
+            padding: 32px;
+            font-style: italic;
+        }
+
+        /* 控制台 & 播放面板 */
+        .control-panel {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            justify-content: center;
+            margin: 0.8rem 0 1rem;
+        }
+        .ctrl-btn {
+            background: #2d3b27;
+            border: none;
+            padding: 10px 26px;
+            border-radius: 60px;
+            font-weight: bold;
+            font-size: 1rem;
+            color: #f3e2bf;
+            cursor: pointer;
+            transition: 0.1s;
+            box-shadow: 0 3px 0 #101b0c;
+            display: inline-flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .ctrl-btn.play {
+            background: #3f6b2f;
+            color: white;
+            box-shadow: 0 3px 0 #1e4116;
+        }
+        .ctrl-btn.stop {
+            background: #834e4e;
+        }
+        .ctrl-btn.clear {
+            background: #3c4d63;
+        }
+        .ctrl-btn:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.05);
+        }
+
+        .principle {
+            background: #030b01aa;
+            border-radius: 1rem;
+            padding: 12px;
+            font-size: 0.75rem;
+            text-align: center;
+            color: #c4e0b0;
+            border-top: 1px solid #507a42;
+            margin-top: 20px;
+        }
+        .status {
+            text-align: center;
+            font-size: 0.8rem;
+            background: #172013;
+            padding: 5px;
+            border-radius: 40px;
+            margin-top: 10px;
+            color: #b7e0a3;
+        }
+        footer {
+            font-size: 0.7rem;
+            text-align: center;
+            color: #7f9a6e;
+            margin-top: 1rem;
+        }
+
+        @media (max-width: 680px) {
+            .card-group { gap: 8px; }
+            .card { padding: 6px 12px; font-size: 0.8rem; }
+            .melody-item { font-size: 0.85rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="music-lab">
+    <h1>🎼 音乐编程盒 · 卡片旋律工厂 🎹</h1>
+    <div style="text-align: center;">
+        <div class="sub">🎚️ 排列「音符｜节奏｜重复」卡片 → 生成算法旋律 → 播放自编音乐</div>
+    </div>
+
+    <!-- 材料区：指令卡片库 -->
+    <div class="cards-palette">
+        <div class="palette-title">
+            🎴 指令卡片组 (点击添加至编程区)
+            <span class="current-rhythm-badge" id="currentRhythmLabel">🎵 当前默认节奏: 四分音符 (0.6s)</span>
+        </div>
+        <!-- 音符卡片 -->
+        <div class="card-group">
+            <span style="color:#FFE4A3;">🎶 音符：</span>
+            <div class="card note-card" data-note="C4" data-freq="261.63" data-name="Do">🎵 Do (C4)</div>
+            <div class="card note-card" data-note="D4" data-freq="293.66" data-name="Re">🎶 Re (D4)</div>
+            <div class="card note-card" data-note="E4" data-freq="329.63" data-name="Mi">🎵 Mi (E4)</div>
+            <div class="card note-card" data-note="F4" data-freq="349.23" data-name="Fa">🎶 Fa (F4)</div>
+            <div class="card note-card" data-note="G4" data-freq="392.00" data-name="Sol">🎵 Sol (G4)</div>
+            <div class="card note-card" data-note="A4" data-freq="440.00" data-name="La">🎶 La (A4)</div>
+            <div class="card note-card" data-note="B4" data-freq="493.88" data-name="Ti">🎵 Ti (B4)</div>
+        </div>
+        <!-- 节奏卡片 -->
+        <div class="card-group">
+            <span style="color:#FFE4A3;">⏱️ 节奏 (改变后续添加音符的时值)：</span>
+            <div class="card rhythm-card" data-rhythm-name="全音符" data-duration="2.4">⏺ 全音符 (2.4s)</div>
+            <div class="card rhythm-card" data-rhythm-name="二分音符" data-duration="1.2">◐ 二分音符 (1.2s)</div>
+            <div class="card rhythm-card" data-rhythm-name="四分音符" data-duration="0.6">🔘 四分音符 (0.6s)</div>
+            <div class="card rhythm-card" data-rhythm-name="八分音符" data-duration="0.3">◘ 八分音符 (0.3s)</div>
+        </div>
+        <!-- 重复卡片 -->
+        <div class="card-group">
+            <span style="color:#FFE4A3;">🔄 重复 (旋律整体扩展)：</span>
+            <div class="card repeat-card" data-repeat="2">🔁 重复整个旋律 x2</div>
+            <div class="card repeat-card" data-repeat="3">🔁 重复整个旋律 x3</div>
+            <div class="card repeat-card" data-repeat="custom">✨ 自定义倍数重复</div>
+        </div>
+        <div class="principle" style="margin-top: 10px; background: #14201066;">
+            💡 编程原理：先选择节奏卡片设定节拍 → 再点击音符卡片添加旋律音符 → 重复卡片让整段旋律按倍数循环。播放时使用 Web Audio API 合成音高与时长，算法生成音乐。
+        </div>
+    </div>
+
+    <!-- 可编程旋律展示区 (音乐卡片排列) -->
+    <div class="program-area">
+        <div class="area-header">
+            <span>📋 旋律编程区 · 已排列指令卡片</span>
+            <span style="font-size:0.7rem;">✨ 共 <span id="noteCount">0</span> 个音符 | 可删除单张卡片</span>
+        </div>
+        <div class="melody-list" id="melodyListContainer">
+            <div class="empty-placeholder">🎼 点击上方音符/节奏卡片开始创作旋律，节奏卡片会改变即将添加的音符时值。</div>
+        </div>
+    </div>
+
+    <!-- 播放 & 控制按钮 -->
+    <div class="control-panel">
+        <button class="ctrl-btn play" id="playBtn">▶ 播放旋律</button>
+        <button class="ctrl-btn stop" id="stopBtn">⏹️ 停止播放</button>
+        <button class="ctrl-btn clear" id="clearBtn">🗑️ 清空所有卡片</button>
+    </div>
+    <div class="status" id="statusMsg">
+        🟢 就绪 | 已加载音频引擎，点击播放即可合成音乐。
+    </div>
+    <footer>
+        🧠 算法音乐合成 · 音符频率 + 节奏时值调度 → 实时振荡器生成 | 遵循卡片顺序执行
+    </footer>
+</div>
+
+<script>
+    // ---------- 音频上下文 (惰性初始化，播放时启动) ----------
+    let audioCtx = null;
+    let isPlaying = false;
+    let currentTimeouts = [];
+
+    // 存储旋律序列: 每个元素 { pitch: string, freq: number, durationSec: number, displayName: string, rhythmName: string }
+    let melodySequence = [];
+
+    // 当前默认节奏时长 (秒) 和 名称  初始四分音符 0.6s
+    let currentDuration = 0.6;
+    let currentRhythmName = "四分音符";
+
+    // DOM 元素
+    const melodyContainer = document.getElementById('melodyListContainer');
+    const noteCountSpan = document.getElementById('noteCount');
+    const currentRhythmLabel = document.getElementById('currentRhythmLabel');
+    const statusSpan = document.getElementById('statusMsg');
+    const playBtn = document.getElementById('playBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    // 辅助: 刷新UI显示旋律列表
+    function renderMelodyList() {
+        if (!melodyContainer) return;
+        if (melodySequence.length === 0) {
+            melodyContainer.innerHTML = `<div class="empty-placeholder">🎼 点击上方音符/节奏卡片开始创作旋律，节奏卡片会改变即将添加的音符时值。</div>`;
+            noteCountSpan.innerText = '0';
+            return;
+        }
+        let html = '';
+        melodySequence.forEach((item, idx) => {
+            let durationShow = '';
+            if (item.durationSec === 2.4) durationShow = '全音符';
+            else if (item.durationSec === 1.2) durationShow = '二分音符';
+            else if (item.durationSec === 0.6) durationShow = '四分音符';
+            else if (item.durationSec === 0.3) durationShow = '八分音符';
+            else durationShow = `${item.durationSec}s`;
+            html += `
+                <div class="melody-item" data-index="${idx}">
+                    <div class="melody-note">
+                        <span class="note-pitch">🎹 ${item.displayName} (${item.pitch})</span>
+                        <span class="note-duration">⏱️ ${durationShow} | ${item.durationSec}s</span>
+                    </div>
+                    <button class="delete-btn" data-idx="${idx}">✖ 删除</button>
+                </div>
+            `;
+        });
+        melodyContainer.innerHTML = html;
+        noteCountSpan.innerText = melodySequence.length;
+
+        // 绑定删除事件
+        document.querySelectorAll('.delete-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const idx = parseInt(btn.getAttribute('data-idx'));
+                if (!isNaN(idx)) {
+                    melodySequence.splice(idx, 1);
+                    renderMelodyList();
+                    updateStatus("已删除一个音符卡片", "#fedba0");
+                }
+            });
+        });
+    }
+
+    // 更新状态栏消息
+    function updateStatus(msg, color = "#cff5b0") {
+        statusSpan.innerHTML = `🎛️ ${msg}`;
+        statusSpan.style.color = color;
+        setTimeout(() => {
+            if (statusSpan.innerHTML.includes(msg)) 
+                statusSpan.style.color = "#b7e0a3";
+        }, 2000);
+    }
+
+    // 添加音符 (使用当前节奏)
+    function addNote(noteData) {
+        const { note, freq, name } = noteData;
+        const newNote = {
+            pitch: note,
+            freq: freq,
+            durationSec: currentDuration,
+            displayName: name,
+            rhythmName: currentRhythmName
+        };
+        melodySequence.push(newNote);
+        renderMelodyList();
+        updateStatus(`➕ 添加音符 ${name} (${currentRhythmName})`, "#d4ffb0");
+    }
+
+    // 改变当前节奏
+    function setRhythm(durationSec, rhythmName) {
+        currentDuration = durationSec;
+        currentRhythmName = rhythmName;
+        currentRhythmLabel.innerHTML = `🎵 当前默认节奏: ${rhythmName} (${durationSec}s)`;
+        updateStatus(`节奏卡片生效 · 后续音符时长: ${rhythmName}`, "#FFE2A3");
+    }
+
+    // 重复整个旋律 (倍数)
+    function repeatMelody(times) {
+        if (melodySequence.length === 0) {
+            updateStatus("❌ 没有音符可重复，请先添加音符卡片", "#ffb4a2");
+            return;
+        }
+        if (times < 2) {
+            updateStatus("重复倍数需 ≥2", "#ffb4a2");
+            return;
+        }
+        // 深拷贝原序列
+        const original = [...melodySequence];
+        let newSeq = [...original];
+        for (let i = 1; i < times; i++) {
+            newSeq = newSeq.concat(original);
+        }
+        melodySequence = newSeq;
+        renderMelodyList();
+        updateStatus(`🔁 重复卡: 旋律扩展 ${times} 倍，共有 ${melodySequence.length} 个音符`, "#f7e05e");
+    }
+
+    // 自定义重复弹出框
+    function customRepeat() {
+        if (melodySequence.length === 0) {
+            updateStatus("❌ 没有卡片，无法重复", "#ffb4a2");
+            return;
+        }
+        let times = prompt("🎵 输入重复倍数 (例如 2 表示变为原来的2倍，3倍等):", "2");
+        if (times === null) return;
+        times = parseInt(times);
+        if (isNaN(times) || times < 2) {
+            updateStatus("请输入≥2的有效整数", "#ffb4a2");
+            return;
+        }
+        if (times > 20) {
+            if (!confirm("倍数过大可能使序列非常长，确定继续吗？")) return;
+        }
+        repeatMelody(times);
+    }
+
+    // ---------- 音频播放核心 (算法合成) ----------
+    async function initAudioContext() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+            await audioCtx.resume();
+        }
+        return audioCtx;
+    }
+
+    // 播放一个音符 (生成短促正弦波，包络自然衰减)
+    function playTone(freq, durationSec, startTimeOffset = 0, ctx) {
+        // 实际调度使用绝对值时间，因为采用setTimeout播放无法精确同步poly，但简单顺序播放采用基于setTimeout的调度，每个音符主动调用playTone即可，无需复杂时钟
+        // 为了避免重复构建音频上下文问题，在播放每个音符时直接使用当前上下文生成振荡器，时长结束后停止
+        if (!ctx || ctx.state !== 'running') return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';        // 温润音色
+        osc.frequency.value = freq;
+        gain.gain.value = 0.3;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        // 包络: 快速的attack，自然 decay，结束时逐步消除避免爆音
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+        osc.stop(now + durationSec);
+        // 自动垃圾回收
+        osc.onended = () => {
+            osc.disconnect();
+            gain.disconnect();
+        };
+    }
+
+    let playbackActive = false;
+    let timeoutIds = [];
+
+    // 停止所有播放
+    function stopPlayback() {
+        if (!playbackActive) return;
+        playbackActive = false;
+        for (let id of timeoutIds) {
+            clearTimeout(id);
+        }
+        timeoutIds = [];
+        if (audioCtx) {
+            // 不挂起音频上下文，以免下次播放需要再次点击授权，但只需清除调度即可
+        }
+        updateStatus("⏹️ 播放已停止", "#ffcea2");
+    }
+
+    // 主播放逻辑：顺序播放旋律序列
+    async function startPlayMelody() {
+        if (melodySequence.length === 0) {
+            updateStatus("⚠️ 没有音符卡片，请先添加音符旋律", "#ffb5a0");
+            return;
+        }
+        if (playbackActive) {
+            stopPlayback();
+            // 稍等让停止完成再重新开始
+            await new Promise(r => setTimeout(r, 50));
+        }
+        // 初始化音频上下文（用户手势保护，但播放按钮本身已经触发用户手势，安全）
+        try {
+            const ctx = await initAudioContext();
+            if (!ctx) throw new Error("无法启动音频");
+            // 确保上下文 running
+            if (ctx.state !== 'running') await ctx.resume();
+            playbackActive = true;
+            updateStatus("🎶 正在播放编程旋律 ... 算法实时合成音乐", "#c2ffa2");
+            
+            let cumulativeDelay = 0; // 累计延迟（秒）用于顺序播放
+            for (let i = 0; i < melodySequence.length; i++) {
+                if (!playbackActive) break;
+                const note = melodySequence[i];
+                const duration = note.durationSec;
+                // 调度每个音符: 在 cumulativeDelay 秒后播放
+                const timeoutId = setTimeout(() => {
+                    if (playbackActive && audioCtx && audioCtx.state === 'running') {
+                        playTone(note.freq, duration, 0, audioCtx);
+                        // 播放日志轻提示
+                        if (i === 0) updateStatus(`🎵 播放: ${note.displayName} (${note.rhythmName}) ...`, "#ffefb9");
+                    }
+                }, cumulativeDelay * 1000);
+                timeoutIds.push(timeoutId);
+                cumulativeDelay += duration;
+            }
+            // 播放结束后重置标志
+            const totalDuration = cumulativeDelay;
+            const finishTimeout = setTimeout(() => {
+                if (playbackActive) {
+                    playbackActive = false;
+                    updateStatus("✅ 播放完成 | 你编写的旋律已演绎", "#b9ffaa");
+                    timeoutIds = [];
+                }
+            }, totalDuration * 1000 + 200);
+            timeoutIds.push(finishTimeout);
+        } catch (err) {
+            console.error(err);
+            updateStatus("🔇 音频初始化失败，请检查浏览器允许自动播放策略", "#ffab91");
+            playbackActive = false;
+        }
+    }
+
+    // 清空所有卡片
+    function clearAllMelody() {
+        if (playbackActive) stopPlayback();
+        melodySequence = [];
+        renderMelodyList();
+        updateStatus("🗑️ 所有卡片已清空，重新排列音符与节奏吧", "#ffe1a0");
+    }
+
+    // ---------- 绑定卡片事件 ----------
+    function bindCardEvents() {
+        // 音符卡片
+        const noteCards = document.querySelectorAll('.card.note-card');
+        noteCards.forEach(card => {
+            card.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const note = card.getAttribute('data-note');
+                const freq = parseFloat(card.getAttribute('data-freq'));
+                const name = card.getAttribute('data-name');
+                if (note && freq && name) {
+                    addNote({ note, freq, name });
+                }
+            });
+        });
+        // 节奏卡片
+        const rhythmCards = document.querySelectorAll('.card.rhythm-card');
+        rhythmCards.forEach(card => {
+            card.addEventListener('click', (e) => {
+                const duration = parseFloat(card.getAttribute('data-duration'));
+                const rhythmName = card.getAttribute('data-rhythm-name');
+                if (!isNaN(duration) && rhythmName) {
+                    setRhythm(duration, rhythmName);
+                }
+            });
+        });
+        // 重复卡片
+        const repeatCards = document.querySelectorAll('.card.repeat-card');
+        repeatCards.forEach(card => {
+            card.addEventListener('click', (e) => {
+                const repeatVal = card.getAttribute('data-repeat');
+                if (repeatVal === 'custom') {
+                    customRepeat();
+                } else {
+                    const times = parseInt(repeatVal);
+                    if (!isNaN(times)) repeatMelody(times);
+                }
+            });
+        });
+    }
+
+    // 初始化示例旋律（展示简易demo，但保持空，让用户自己编排，不过为了演示“生成简单旋律”，可以预置一个demo片段但非强制）
+    // 为了让首次体验友好，预置一个欢乐颂片段? 但为了展示纯粹的卡片排列，默认空。但增加一个示例按钮？不需要过于复杂，保留干净。
+    // 但为了满足步骤2, 可以默认给一个简单示范? 用户可自己编排，也可以提供“示例旋律”按钮，但为了简洁，不加额外复杂按钮，但用户按照指导即可。
+    // 额外加一个快速示范功能：提供帮助文本而不是按钮，在清空后自己添加卡片。也OK。
+    // 注意事项：重复卡片里 “重复整个旋律” 会基于现有序列复制追加，实现简单。
+    
+    // 增加按钮事件
+    playBtn.addEventListener('click', startPlayMelody);
+    stopBtn.addEventListener('click', () => {
+        if (playbackActive) stopPlayback();
+        else updateStatus("当前没有正在播放的旋律", "#ddcca0");
+    });
+    clearBtn.addEventListener('click', clearAllMelody);
+    
+    // 页面加载初始渲染
+    bindCardEvents();
+    renderMelodyList();
+    // 设置默认节奏显示
+    currentRhythmLabel.innerHTML = `🎵 当前默认节奏: 四分音符 (0.6s)`;
+    updateStatus("🎧 音乐编程盒就绪 | 点击节奏卡片改变时值，然后点击音符卡片构成旋律，重复卡片可扩展整段乐曲", "#c5f7b0");
+
+    // 预先不创建audioCtx，等用户播放时初始化 (避免自动策略问题)
+    window.addEventListener('load', () => {
+        // 预置一点指导示例: 让新手如果完全空，提供提示，没问题。
+    });
+</script>
+</body>
+</html>
